@@ -88,6 +88,25 @@ async def reply_text(message_id: str, text: str) -> str | None:
         return data.get("data", {}).get("message_id")
 
 
+async def send_text(open_id: str, text: str, *, uuid: str) -> str | None:
+    """主动私聊发文本；同一提醒的重试复用 uuid。"""
+    token = await get_tenant_access_token()
+    async with httpx.AsyncClient(timeout=10) as client:
+        resp = await client.post(
+            f"{FEISHU_BASE}/im/v1/messages",
+            params={"receive_id_type": "open_id"},
+            headers={"Authorization": f"Bearer {token}"},
+            json={"receive_id": open_id, "msg_type": "text",
+                  "content": json.dumps({"text": text}, ensure_ascii=False), "uuid": uuid},
+        )
+        resp.raise_for_status()
+        data = resp.json()
+        if data.get("code") != 0:
+            print(f"[feishu] send reminder failed: code={data.get('code')}")
+            return None
+        return data.get("data", {}).get("message_id")
+
+
 # 飞书单条文本约 30K 字符上限，留余量
 LONG_TEXT_LIMIT = 25000
 

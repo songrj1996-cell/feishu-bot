@@ -10,12 +10,13 @@ HELP_TEXT = (
     "    延续上一条指令的对话上下文（用于追问）\n"
     "\n"
     "工具指令：\n"
+    "/活动提醒 开启｜关闭｜状态  工作日整点提醒活动\n"
     "/help   查看本帮助\n"
     "/reset  清除当前对话上下文\n"
     "/ping   测试连通"
 )
 
-LOCAL_COMMANDS = {"/help", "/reset", "/ping"}
+LOCAL_COMMANDS = {"/help", "/reset", "/ping", "/活动提醒"}
 APP_COMMANDS = set(COMMAND_TO_APP.keys())
 ALL_COMMANDS = LOCAL_COMMANDS | APP_COMMANDS
 

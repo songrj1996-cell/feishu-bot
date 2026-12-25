@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -27,6 +28,10 @@ COMMAND_TO_APP: dict[str, str] = {
     # "/code": "code",
     # "/translate": "translate",
 }
+
+# 仅在私聊主动开启活动提醒后写入订阅状态。
+ACTIVITY_REMINDER_DIR = os.getenv("ACTIVITY_REMINDER_DIR", "").strip() or str(Path(__file__).resolve().parent / ".runtime" / "activity_reminders")
+
 
 def assert_ready() -> None:
     missing = [

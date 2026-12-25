@@ -5,12 +5,14 @@ import threading
 import time
 import traceback
 from datetime import datetime
+from pathlib import Path
 
 import lark_oapi as lark
 from lark_oapi.api.im.v1 import P2ImMessageReceiveV1
 
 from commands import APP_COMMANDS, HELP_TEXT, LOCAL_COMMANDS, parse_command
 from config import (
+    ACTIVITY_REMINDER_DIR,
     COMMAND_TO_APP,
     DIFY_APPS,
     FEISHU_APP_ID,
@@ -21,8 +23,10 @@ from dify import chat as dify_chat
 from feishu import get_user_name, reply_markdown, reply_text
 from feishu_docs import create_doc_from_markdown
 from feishu_sheets import fetch_as_markdown, parse_feishu_link
+from activity_reminders import ActivityReminders
 
 assert_ready()
+activity_reminders = ActivityReminders(Path(ACTIVITY_REMINDER_DIR))
 
 # user_id -> {bot_msg_id: {"conv_id", "app_id", "sheet_names", "ts"}}
 # 每条 pending 表示一个等用户回答的澄清问题。机器人发卡片时记录这条卡片的
@@ -124,7 +128,7 @@ async def _handle_message(event: dict) -> None:
     if parsed:
         cmd, arg = parsed
         if cmd in LOCAL_COMMANDS:
-            await _handle_local_command(cmd, user_id, message_id)
+            await _handle_local_command(cmd, user_id, message_id, arg)
             return
         if cmd in APP_COMMANDS:
             await _handle_app_command(cmd, arg, user_id, message_id)
@@ -184,7 +188,7 @@ async def _handle_message(event: dict) -> None:
     )
 
 
-async def _handle_local_command(cmd: str, user_id: str, message_id: str) -> None:
+async def _handle_local_command(cmd: str, user_id: str, message_id: str, arg: str = "") -> None:
     if cmd == "/help":
         await reply_text(message_id, HELP_TEXT)
     elif cmd == "/ping":
@@ -192,6 +196,13 @@ async def _handle_local_command(cmd: str, user_id: str, message_id: str) -> None
     elif cmd == "/reset":
         user_state.pop(user_id, None)
         await reply_text(message_id, "已清除当前对话上下文。")
+    elif cmd == "/活动提醒":
+        try:
+            response = await activity_reminders.command(user_id, arg)
+        except Exception as exc:
+            print(f"[bot] activity reminder command failed: {type(exc).__name__}")
+            response = "活动提醒设置暂时无法读取或保存，请稍后重试或联系管理员检查存储。"
+        await reply_text(message_id, response)
 
 
 async def _handle_app_command(
@@ -415,7 +426,11 @@ def main() -> None:
         log_level=lark.LogLevel.INFO,
     )
     print("[bot] starting long-connection client...")
-    client.start()  # 阻塞，直到进程退出
+    try:
+        activity_reminders.start()
+        client.start()  # 阻塞，直到进程退出
+    finally:
+        activity_reminders.close()
 
 
 if __name__ == "__main__":

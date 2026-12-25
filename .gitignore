@@ -6,3 +6,5 @@ venv/
 .DS_Store
 *.log
 ngrok.exe
+.runtime/activity_reminders/
+.test-tmp/
